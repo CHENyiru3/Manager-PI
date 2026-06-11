@@ -1,103 +1,45 @@
 /**
  * Alfred Manager Pi Extension
  *
- * Exposes Alfred project-coordination commands as Pi extension resources.
- * All state logic lives in src/ and is platform-agnostic — Claude, Codex,
- * and Pi-native sessions share the same schemas and storage.
+ * Exposes Alfred project-coordination commands as Pi extension commands.
+ * All state logic lives in src/ and is platform-agnostic.
+ *
+ * Note: This file is loaded at runtime by Pi via jiti, which provides
+ * @earendil-works/pi-coding-agent as a virtual module. The tsconfig does
+ * not include the extensions/ directory, so IDE diagnostics about missing
+ * imports are expected and harmless.
  *
  * @package manager-pi
  */
 import { createAlfred } from "../dist/index.js";
+import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 
-import type {
-  ProjectInitRequest,
-  ProjectInitResponse,
-  ProjectStatusRequest,
-  ProjectStatusResponse,
-  SubtaskUpsertRequest,
-  SubtaskUpsertResponse,
-  SessionRegisterRequest,
-  SessionRegisterResponse,
-  SessionUpdateRequest,
-  SessionUpdateResponse,
-  ArtifactRefreshRequest,
-  ArtifactRefreshResponse,
-  ConflictResolveRequest,
-  ConflictResolveResponse,
-  AuditListRequest,
-  AuditListResponse,
-  CommandError,
-} from "../src/schemas/contracts.js";
+export default function (pi: ExtensionAPI): void {
+  const projectRoot = process.cwd();
+  const { commands } = createAlfred(projectRoot);
 
-// ─── Extension Definition ─────────────────────────────────────────────────────
+  type CommandKey = keyof typeof commands;
 
-const extension = {
-  name: "alfred-manager",
-  description:
-    "Alfred project and subtask manager. Coordinates work across Claude, Codex, and Pi-native sessions.",
-  version: "0.1.0",
+  const specs: { name: CommandKey; description: string }[] = [
+    { name: "alfred.project.init", description: "Initialize a new Alfred project" },
+    { name: "alfred.project.status", description: "Get full project situational snapshot" },
+    { name: "alfred.subtask.upsert", description: "Create or update a subtask" },
+    { name: "alfred.session.register", description: "Register a new agent session" },
+    { name: "alfred.session.update", description: "Update session status or record handoff" },
+    { name: "alfred.artifact.refresh", description: "Detect changed files and mark affected sessions stale" },
+    { name: "alfred.conflict.resolve", description: "Resolve a version conflict" },
+    { name: "alfred.audit.list", description: "Read the audit trail" },
+  ];
 
-  /**
-   * Initialize extension with project-root context.
-   * Called once by the Pi agent host when the extension is loaded.
-   */
-  activate(projectRoot: string) {
-    const { commands } = createAlfred(projectRoot);
-
-    return {
-      commands: {
-        // ── Project ──────────────────────────────────────────────
-
-        "alfred.project.init": (
-          req: ProjectInitRequest,
-        ): Promise<ProjectInitResponse | CommandError> =>
-          commands["alfred.project.init"](req),
-
-        "alfred.project.status": (
-          req: ProjectStatusRequest,
-        ): Promise<ProjectStatusResponse | CommandError> =>
-          commands["alfred.project.status"](req),
-
-        // ── Subtask ──────────────────────────────────────────────
-
-        "alfred.subtask.upsert": (
-          req: SubtaskUpsertRequest,
-        ): Promise<SubtaskUpsertResponse | CommandError> =>
-          commands["alfred.subtask.upsert"](req),
-
-        // ── Session ──────────────────────────────────────────────
-
-        "alfred.session.register": (
-          req: SessionRegisterRequest,
-        ): Promise<SessionRegisterResponse | CommandError> =>
-          commands["alfred.session.register"](req),
-
-        "alfred.session.update": (
-          req: SessionUpdateRequest,
-        ): Promise<SessionUpdateResponse | CommandError> =>
-          commands["alfred.session.update"](req),
-
-        // ── Artifact ─────────────────────────────────────────────
-
-        "alfred.artifact.refresh": (
-          req: ArtifactRefreshRequest,
-        ): Promise<ArtifactRefreshResponse | CommandError> =>
-          commands["alfred.artifact.refresh"](req),
-
-        // ── Conflict & Audit ─────────────────────────────────────
-
-        "alfred.conflict.resolve": (
-          req: ConflictResolveRequest,
-        ): Promise<ConflictResolveResponse | CommandError> =>
-          commands["alfred.conflict.resolve"](req),
-
-        "alfred.audit.list": (
-          req: AuditListRequest,
-        ): Promise<AuditListResponse | CommandError> =>
-          commands["alfred.audit.list"](req),
+  for (const { name, description } of specs) {
+    const handler = commands[name];
+    pi.registerCommand(name, {
+      description,
+      handler: async (args: string) => {
+        const req = args ? JSON.parse(args) : {};
+        const result = await handler(req as any);
+        console.log(JSON.stringify(result));
       },
-    };
-  },
-};
-
-export default extension;
+    });
+  }
+}
