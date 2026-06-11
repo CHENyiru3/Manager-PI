@@ -1,12 +1,12 @@
 {
   "name": "manager-pi",
   "version": "0.1.0",
-  "description": "Alfred, a project and subtask manager for coordinating work across Claude, Codex, and Pi-native agent sessions.",
+  "description": "Alfred, a project and subtask manager agent for Pi sessions. Coordinates work across Claude, Codex, and Pi-native sessions.",
   "keywords": [
+    "pi-package",
     "project-management",
     "agent-sessions",
-    "spec-kit",
-    "task-tracking"
+    "spec-kit"
   ],
   "type": "module",
   "main": "./dist/index.js",
@@ -15,8 +15,19 @@
   },
   "files": [
     "dist/",
+    "extensions/",
+    "skills/",
+    "prompts/",
     "agents/"
   ],
+  "pi": {
+    "extensions": ["./extensions"],
+    "skills": ["./skills"],
+    "prompts": ["./prompts"]
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-agent-core": "*"
+  },
   "scripts": {
     "build": "tsc",
     "test": "vitest run",
