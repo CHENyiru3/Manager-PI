@@ -1,0 +1,397 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://manager-pi.local/contracts/state-file.schema.json",
+  "title": "Manager Pi Alfred State File",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "project",
+    "features",
+    "subtasks",
+    "sessions",
+    "sharedArtifacts",
+    "specArtifacts",
+    "blockers",
+    "nextActions",
+    "conflicts",
+    "metadata"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "type": "integer",
+      "const": 1
+    },
+    "project": {
+      "$ref": "#/$defs/project"
+    },
+    "features": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/feature"
+      }
+    },
+    "subtasks": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/subtask"
+      }
+    },
+    "sessions": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/session"
+      }
+    },
+    "sharedArtifacts": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/sharedArtifact"
+      }
+    },
+    "specArtifacts": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/specArtifact"
+      }
+    },
+    "blockers": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/blocker"
+      }
+    },
+    "nextActions": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/nextAction"
+      }
+    },
+    "conflicts": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/conflict"
+      }
+    },
+    "metadata": {
+      "type": "object",
+      "required": ["createdAt", "updatedAt", "stateVersion"],
+      "properties": {
+        "createdAt": { "$ref": "#/$defs/timestamp" },
+        "updatedAt": { "$ref": "#/$defs/timestamp" },
+        "stateVersion": { "type": "integer", "minimum": 1 }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "timestamp": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "baseRecord": {
+      "type": "object",
+      "required": ["id", "createdAt", "updatedAt", "version"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "createdAt": { "$ref": "#/$defs/timestamp" },
+        "updatedAt": { "$ref": "#/$defs/timestamp" },
+        "version": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "project": {
+      "allOf": [
+        { "$ref": "#/$defs/baseRecord" },
+        {
+          "type": "object",
+          "required": [
+            "name",
+            "rootPath",
+            "activeFeatureIds",
+            "subtaskIds",
+            "sessionIds",
+            "sharedArtifactIds",
+            "blockerIds",
+            "nextActionIds",
+            "lastRefreshAt",
+            "status"
+          ],
+          "properties": {
+            "name": { "type": "string", "minLength": 1 },
+            "rootPath": { "type": "string", "minLength": 1 },
+            "activeFeatureIds": { "$ref": "#/$defs/idList" },
+            "subtaskIds": { "$ref": "#/$defs/idList" },
+            "sessionIds": { "$ref": "#/$defs/idList" },
+            "sharedArtifactIds": { "$ref": "#/$defs/idList" },
+            "blockerIds": { "$ref": "#/$defs/idList" },
+            "nextActionIds": { "$ref": "#/$defs/idList" },
+            "lastRefreshAt": { "$ref": "#/$defs/timestamp" },
+            "status": { "enum": ["active", "archived"] }
+          }
+        }
+      ]
+    },
+    "feature": {
+      "allOf": [
+        { "$ref": "#/$defs/baseRecord" },
+        {
+          "type": "object",
+          "required": ["directory", "artifactIds", "status"],
+          "properties": {
+            "directory": { "type": "string", "pattern": "^specs/" },
+            "specArtifactId": { "type": "string" },
+            "planArtifactId": { "type": "string" },
+            "tasksArtifactId": { "type": "string" },
+            "artifactIds": { "$ref": "#/$defs/idList" },
+            "status": { "enum": ["active", "stale", "archived"] }
+          }
+        }
+      ]
+    },
+    "subtask": {
+      "allOf": [
+        { "$ref": "#/$defs/baseRecord" },
+        {
+          "type": "object",
+          "required": [
+            "projectId",
+            "title",
+            "status",
+            "priority",
+            "featureIds",
+            "governingArtifactIds",
+            "allowedArtifactIds",
+            "supersededSessionIds",
+            "blockerIds",
+            "auditEventIds"
+          ],
+          "properties": {
+            "projectId": { "type": "string", "minLength": 1 },
+            "title": { "type": "string", "minLength": 1 },
+            "description": { "type": "string" },
+            "status": {
+              "enum": ["todo", "in-progress", "blocked", "review", "done", "archived"]
+            },
+            "priority": { "enum": ["P1", "P2", "P3", "P4"] },
+            "featureIds": { "$ref": "#/$defs/idList" },
+            "governingArtifactIds": { "$ref": "#/$defs/idList" },
+            "allowedArtifactIds": { "$ref": "#/$defs/idList" },
+            "activeSessionId": { "type": "string" },
+            "supersededSessionIds": { "$ref": "#/$defs/idList" },
+            "blockerIds": { "$ref": "#/$defs/idList" },
+            "nextActionId": { "type": "string" },
+            "auditEventIds": { "$ref": "#/$defs/idList" },
+            "parallelSafe": { "type": "boolean", "default": false }
+          }
+        }
+      ]
+    },
+    "session": {
+      "allOf": [
+        { "$ref": "#/$defs/baseRecord" },
+        {
+          "type": "object",
+          "required": [
+            "platform",
+            "projectId",
+            "subtaskId",
+            "status",
+            "assignedScope",
+            "touchedArtifactIds",
+            "capabilities",
+            "startedAt",
+            "lastSeenAt"
+          ],
+          "properties": {
+            "platform": { "enum": ["claude", "codex", "pi-native"] },
+            "projectId": { "type": "string", "minLength": 1 },
+            "subtaskId": { "type": "string", "minLength": 1 },
+            "status": {
+              "enum": ["active", "blocked", "stale", "superseded", "archived"]
+            },
+            "assignedScope": { "type": "string", "minLength": 1 },
+            "touchedArtifactIds": { "$ref": "#/$defs/idList" },
+            "transcriptRef": { "type": "string" },
+            "handoffSummary": { "type": "string" },
+            "capabilities": { "$ref": "#/$defs/stringList" },
+            "startedAt": { "$ref": "#/$defs/timestamp" },
+            "lastSeenAt": { "$ref": "#/$defs/timestamp" },
+            "supersededBySessionId": { "type": "string" }
+          }
+        }
+      ]
+    },
+    "sharedArtifact": {
+      "allOf": [
+        { "$ref": "#/$defs/baseRecord" },
+        {
+          "type": "object",
+          "required": [
+            "projectId",
+            "path",
+            "kind",
+            "linkedSubtaskIds",
+            "freshness",
+            "authority",
+            "conflictIds"
+          ],
+          "properties": {
+            "projectId": { "type": "string", "minLength": 1 },
+            "path": { "type": "string", "minLength": 1 },
+            "kind": { "$ref": "#/$defs/artifactKind" },
+            "ownerSubtaskId": { "type": "string" },
+            "linkedSubtaskIds": { "$ref": "#/$defs/idList" },
+            "lastKnownFingerprint": { "type": "string" },
+            "freshness": { "enum": ["current", "changed", "missing", "unknown"] },
+            "authority": {
+              "enum": ["operator", "spec", "plan", "task-list", "session", "unknown"]
+            },
+            "conflictIds": { "$ref": "#/$defs/idList" }
+          }
+        }
+      ]
+    },
+    "specArtifact": {
+      "allOf": [
+        { "$ref": "#/$defs/baseRecord" },
+        {
+          "type": "object",
+          "required": ["featureId", "path", "kind", "reviewStatus", "linkedSubtaskIds"],
+          "properties": {
+            "featureId": { "type": "string", "minLength": 1 },
+            "path": { "type": "string", "minLength": 1 },
+            "kind": {
+              "enum": [
+                "spec",
+                "plan",
+                "tasks",
+                "checklist",
+                "research",
+                "data-model",
+                "quickstart",
+                "contract"
+              ]
+            },
+            "reviewStatus": {
+              "enum": ["draft", "current", "stale", "needs-review"]
+            },
+            "linkedSubtaskIds": { "$ref": "#/$defs/idList" },
+            "lastKnownFingerprint": { "type": "string" }
+          }
+        }
+      ]
+    },
+    "blocker": {
+      "allOf": [
+        { "$ref": "#/$defs/baseRecord" },
+        {
+          "type": "object",
+          "required": [
+            "projectId",
+            "subtaskId",
+            "description",
+            "owner",
+            "status",
+            "affectedSessionIds"
+          ],
+          "properties": {
+            "projectId": { "type": "string", "minLength": 1 },
+            "subtaskId": { "type": "string", "minLength": 1 },
+            "description": { "type": "string", "minLength": 1 },
+            "owner": { "type": "string", "minLength": 1 },
+            "status": { "enum": ["open", "resolved"] },
+            "resolvedAt": { "$ref": "#/$defs/timestamp" },
+            "affectedSessionIds": { "$ref": "#/$defs/idList" }
+          }
+        }
+      ]
+    },
+    "nextAction": {
+      "allOf": [
+        { "$ref": "#/$defs/baseRecord" },
+        {
+          "type": "object",
+          "required": ["projectId", "action", "owner", "status"],
+          "properties": {
+            "projectId": { "type": "string", "minLength": 1 },
+            "subtaskId": { "type": "string" },
+            "action": { "type": "string", "minLength": 1 },
+            "owner": { "type": "string", "minLength": 1 },
+            "targetArtifactId": { "type": "string" },
+            "status": { "enum": ["open", "done", "cancelled"] },
+            "completedAt": { "$ref": "#/$defs/timestamp" }
+          }
+        }
+      ]
+    },
+    "conflict": {
+      "allOf": [
+        { "$ref": "#/$defs/baseRecord" },
+        {
+          "type": "object",
+          "required": [
+            "projectId",
+            "recordType",
+            "recordId",
+            "baseVersion",
+            "storedVersion",
+            "updates",
+            "involvedSessionIds",
+            "status"
+          ],
+          "properties": {
+            "projectId": { "type": "string", "minLength": 1 },
+            "recordType": { "type": "string", "minLength": 1 },
+            "recordId": { "type": "string", "minLength": 1 },
+            "baseVersion": { "type": "integer", "minimum": 1 },
+            "storedVersion": { "type": "integer", "minimum": 1 },
+            "updates": {
+              "type": "array",
+              "minItems": 2,
+              "items": {
+                "type": "object",
+                "required": ["actor", "summary", "proposedAt"],
+                "properties": {
+                  "actor": { "type": "string", "minLength": 1 },
+                  "sessionId": { "type": "string" },
+                  "summary": { "type": "string", "minLength": 1 },
+                  "proposedAt": { "$ref": "#/$defs/timestamp" }
+                },
+                "additionalProperties": false
+              }
+            },
+            "involvedSessionIds": { "$ref": "#/$defs/idList" },
+            "status": { "enum": ["open", "resolved", "dismissed"] },
+            "operatorDecision": { "type": "string" },
+            "resolvedAt": { "$ref": "#/$defs/timestamp" }
+          }
+        }
+      ]
+    },
+    "artifactKind": {
+      "enum": [
+        "spec",
+        "plan",
+        "tasks",
+        "checklist",
+        "research",
+        "data-model",
+        "quickstart",
+        "contract",
+        "source",
+        "docs",
+        "other"
+      ]
+    },
+    "idList": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 },
+      "uniqueItems": true
+    },
+    "stringList": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 },
+      "uniqueItems": true
+    }
+  }
+}
